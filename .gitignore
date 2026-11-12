@@ -1,0 +1,32 @@
+﻿# --- Secrets & local runtime (JANGAN di-commit) ---
+.env
+*.env
+!.env.example
+automation/common-infra/infrastructure/.runtime/
+automation/common-infra/.bootstrap-work/
+*.runner
+*.pem
+*.key
+kubeconfig*
+
+# --- Data / backup ---
+backups/
+*.dump
+*.sql.gz
+
+# --- Build output ---
+target/
+build/
+node_modules/
+*.class
+
+# --- IDE / OS ---
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
+
+# --- Load test output mentah ---
+k6-results/
