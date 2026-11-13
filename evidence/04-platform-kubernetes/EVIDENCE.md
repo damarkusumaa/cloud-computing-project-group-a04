@@ -10,7 +10,6 @@ Seluruh screenshot bukti disimpan di dalam folder `evidence/04-platform-kubernet
 | Field | Isi |
 |---|---|
 | **Scope** | Orkestrasi cluster Kubernetes lokal (`k3d` v5.9.0 / `k3s` v1.35.5+k3s1), jalur distribusi image melalui *Local OCI Registry* (`localhost:5001` -> `registry:5000`), serta deployment deklaratif Kustomize (`deployment/gitops/overlays/dev`) di namespace `capstone`. |
-| **Owner** | Dibuat oleh: Damar Kusuma (Kelompok A04) · Direview oleh: Anggota Tim A04 |
 | **Source / version** | Image `registry:5000/student/capstone-app:m04-v1`, `deployment/gitops/base/{namespace,configmap,deployment,service,ingress,ingress-metrics}.yaml`, k3d `v5.9.0`, k3s `v1.35.5+k3s1`. |
 | **Timestamp** | 2026-11-13 14:03–14:15 WIB |
 | **Method** | (1) Menjalankan `create-cluster.ps1` (1 control-plane `k3d-capstone-server-0` `172.23.0.6` + 1 worker `k3d-capstone-agent-0` `172.23.0.7`). (2) Build & push image `localhost:5001/student/capstone-app:m04-v1`. (3) Membuat `capstone-app-secret` secara manual via `kubectl create secret` (tidak disimpan di Git). (4) Deploy via `kubectl apply -k .\deployment\gitops\overlays\dev` dan verifikasi lewat Traefik Ingress (`http://127.0.0.1:8088` dengan header `Host: capstone.localhost`). |
@@ -26,7 +25,6 @@ Seluruh screenshot bukti disimpan di dalam folder `evidence/04-platform-kubernet
 | Field | Isi |
 |---|---|
 | **Scope** | Konfigurasi *Liveness Probe*, *Readiness Probe*, serta pengukuran penggunaan CPU dan memori aktual pod (`kubectl top nodes` & `kubectl -n capstone top pods`). |
-| **Owner** | Dibuat oleh: Damar Kusuma (Kelompok A04) · Direview oleh: Anggota Tim A04 |
 | **Source / version** | `deployment/gitops/base/deployment.yaml` (`requests: 100m CPU, 192Mi Memory`; `limits: 500m CPU, 512Mi Memory`). |
 | **Timestamp** | 2026-11-13 14:16 WIB |
 | **Method** | Inspeksi manifest aktif dengan `kubectl -n capstone describe deployment capstone-app` dan pengukuran metrik resource runtime menggunakan `kubectl top nodes` serta `kubectl -n capstone top pods`. |
@@ -42,7 +40,6 @@ Seluruh screenshot bukti disimpan di dalam folder `evidence/04-platform-kubernet
 | Field | Isi |
 |---|---|
 | **Scope** | Pengujian ketahanan orkestrasi (**QS-03 Reliability**): penghentian paksa pod aplikasi (`kubectl delete pod`) dan verifikasi ketersediaan data transaksi pasca-pemulihan. |
-| **Owner** | Dibuat oleh: Damar Kusuma (Kelompok A04) · Direview oleh: Anggota Tim A04 |
 | **Source / version** | `deployment.apps/capstone-app` (`replicas: 1`), PostgreSQL `17-alpine` (`capstone-postgres`). |
 | **Timestamp** | 2026-11-13 14:22 WIB |
 | **Method** | Menghapus pod aktif `capstone-app-786fcb4c6-rpcrj` dengan `kubectl -n capstone delete pod -l app=capstone-app`, mengukur waktu sampai `kubectl rollout status` selesai dengan `Stopwatch`, lalu memanggil `GET /api/reports/sales` menggunakan token OIDC role `organizer` (`panitia`). |
