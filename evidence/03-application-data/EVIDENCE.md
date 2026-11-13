@@ -9,7 +9,6 @@ Gambar bukti utama: [`03_evidence.jpg`](./03_evidence.jpg) (Panel A, B, C, D).
 | Field | Isi |
 |---|---|
 | **Scope** | Alur bisnis utama aplikasi Ticketing Bela Negara Festival (`capstone-app` Quarkus 3.40.1.2 + PostgreSQL 17-alpine + Keycloak 26.8.1): katalog tiket -> reservasi kuota atomik -> verifikasi pembayaran -> penerbitan QR token -> validasi check-in. |
-| **Owner** | Dibuat oleh: Damar Kusuma (Kelompok A04) · Direview oleh: Anggota Tim A04 |
 | **Source / version** | `source/` (`id.a04:capstone-app:1.0.0-SNAPSHOT`), Flyway migration `V1__schema.sql` & `V2__seed.sql`, PostgreSQL `17-alpine`, Keycloak `26.8.1`. |
 | **Timestamp** | 2026-11-13 12:09 WIB |
 | **Method** | Login OIDC ke Keycloak (`usera` & `operator`), eksekusi `POST /api/orders` (2 tiket Presale Reguler), `POST /sim/pay/BNF-81289A5ED9` (3x callback), `GET /api/my/tickets`, `POST /api/checkin`, dilanjutkan inspeksi tabel `ticket_type`, `orders`, dan `ticket` via `psql`. |
@@ -25,7 +24,6 @@ Gambar bukti utama: [`03_evidence.jpg`](./03_evidence.jpg) (Panel A, B, C, D).
 | Field | Isi |
 |---|---|
 | **Scope** | Pengujian konkurensi pemesanan tiket (`TicketingMilestone03Test#testQs02PreventOversellingUnderConcurrency`) pada `TicketType #3 (Flash Sale)` dengan sisa kuota `1`. |
-| **Owner** | Dibuat oleh: Damar Kusuma (Kelompok A04) · Direview oleh: Anggota Tim A04 |
 | **Source / version** | `source/src/test/java/id/a04/ticketing/TicketingMilestone03Test.java`, JUnit 5 / Quarkus Test `3.40.1.2`. |
 | **Timestamp** | 2026-11-13 11:24 WIB |
 | **Method** | Menjalankan 20 *thread* paralel serentak (`CountDownLatch`) yang memanggil `createOrder` untuk memperebutkan 1 tiket tersisa (`.\mvnw.cmd test`). |
@@ -41,7 +39,6 @@ Gambar bukti utama: [`03_evidence.jpg`](./03_evidence.jpg) (Panel A, B, C, D).
 | Field | Isi |
 |---|---|
 | **Scope** | Penanganan callback pembayaran berulang (`/sim/pay/{code}` & `/api/payments/notify`) serta pencegahan penggunaan ulang QR code saat check-in (`/api/checkin`). |
-| **Owner** | Dibuat oleh: Damar Kusuma (Kelompok A04) · Direview oleh: Anggota Tim A04 |
 | **Source / version** | `TicketingService.java` (`handlePaymentNotification`, `checkinTicket`) & `TicketingMilestone03Test.java`. |
 | **Timestamp** | 2026-11-13 12:09 WIB |
 | **Method** | (1) Mengirim callback pembayaran sukses 5x di automated test dan 3x di runtime live untuk `BNF-81289A5ED9`. (2) Memindai token QR `TKT--inBFlH_cOqdo5l30c4TmZbETubf6mAZ` dua kali oleh `operator`. |
@@ -57,7 +54,6 @@ Gambar bukti utama: [`03_evidence.jpg`](./03_evidence.jpg) (Panel A, B, C, D).
 | Field | Isi |
 |---|---|
 | **Scope** | Autentikasi JWT OIDC Keycloak dan otorisasi role (`user`, `organizer`, `operator`, `admin`) pada endpoint bisnis dan admin. |
-| **Owner** | Dibuat oleh: Damar Kusuma (Kelompok A04) · Direview oleh: Anggota Tim A04 |
 | **Source / version** | `TicketingResource.java` (`@RolesAllowed`), Keycloak `26.8.1` realm `capstone`. |
 | **Timestamp** | 2026-11-13 12:07–12:09 WIB |
 | **Method** | (1) *Negative test*: `usera` (role `user`) memanggil `PUT /api/admin/ticket-types/1/quota` dan mencoba memakai JWT yang sudah kedaluwarsa. (2) *Positive test*: `panitia` (role `organizer`) mengubah kuota, dan `operator` memanggil `POST /api/checkin`. |
