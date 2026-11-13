@@ -1,0 +1,16 @@
+﻿apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: capstone-app-metrics
+  namespace: capstone
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /q/metrics
+            pathType: Prefix
+            backend:
+              service:
+                name: capstone-app
+                port:
+                  number: 80

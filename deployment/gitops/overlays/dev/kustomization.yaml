@@ -1,10 +1,10 @@
-resources:
+﻿resources:
   - ../../base
 
 images:
   - name: registry:5000/student/capstone-app
     newName: registry:5000/student/capstone-app
-    newTag: initial
+    newTag: m04-v1
 
 patches:
   - target:
