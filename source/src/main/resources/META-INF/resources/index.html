@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ticketing Bela Negara Festival — Kelompok A04</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 980px; margin: 24px auto; padding: 0 16px; background: #0f172a; color: #e2e8f0; }
+    h1, h2 { color: #f8fafc; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
+    button { background: #ef4444; color: white; border: none; border-radius: 6px; padding: 8px 12px; cursor: pointer; font-weight: 600; }
+    button.secondary { background: #3b82f6; }
+    input, select { width: 100%; padding: 8px; margin: 6px 0 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; box-sizing: border-box; }
+    pre { background: #020617; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; border: 1px solid #1e293b; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #334155; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>🎟️ Bela Negara Festival 2026 — Cloud Ticketing (A04)</h1>
+  <p>Modular Monolith (Quarkus) • PostgreSQL Atomic Quota • Keycloak OIDC • Idempotent Payment Simulator</p>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. Katalog & Kuota Tiket</h2>
+      <button class="secondary" onclick="loadCatalog()">Muat Ulang Kuota</button>
+      <div id="catalog" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Token Login (Keycloak)</h2>
+      <label>Paste Bearer Token (usera / panitia / operator):</label>
+      <input id="token" placeholder="eyJhbGciOi..." />
+      <label>Pilih TicketType ID & Jumlah:</label>
+      <input id="ttId" type="number" value="1" />
+      <input id="qty" type="number" value="1" min="1" max="4" />
+      <button onclick="createOrder()">Pesan Tiket (POST /api/orders)</button>
+      <button class="secondary" onclick="loadMyTickets()" style="margin-left:6px;">Tiket Saya</button>
+    </div>
+
+    <div class="card">
+      <h2>3. Payment Simulator & Check-in QR</h2>
+      <label>Kode Order (contoh: BNF-XXXX):</label>
+      <input id="orderCode" placeholder="BNF-..." />
+      <button onclick="simPay()">Simulasi Bayar Lunas (/sim/pay)</button>
+      <hr style="border-color:#334155;margin:14px 0;" />
+      <label>Token QR Tiket (untuk role operator):</label>
+      <input id="qrToken" placeholder="TKT-..." />
+      <button class="secondary" onclick="checkin()">Validasi Check-in (/api/checkin)</button>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px;">
+    <h2>4. Dashboard Panitia & Output API</h2>
+    <button class="secondary" onclick="loadSales()">Ringkasan Penjualan (/api/reports/sales)</button>
+    <pre id="out">Siap. Klik "Muat Ulang Kuota" untuk melihat data dari PostgreSQL.</pre>
+  </div>
+
+  <script>
+    const out = (v) => document.getElementById('out').textContent = typeof v === 'string' ? v : JSON.stringify(v, null, 2);
+    const authHeaders = () => {
+      const t = document.getElementById('token').value.trim();
+      return t ? { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + t } : { 'Content-Type': 'application/json' };
+    };
+    async function loadCatalog() {
+      const r = await fetch('/api/ticket-types');
+      const data = await r.json();
+      document.getElementById('catalog').innerHTML = data.map(t =>
+        `<div style="padding:6px 0;border-bottom:1px solid #334155;">
+          <b>#${t.id} ${t.name}</b> — Rp ${Number(t.price).toLocaleString('id-ID')}<br/>
+          <span class="badge">Tersedia: ${t.available} / ${t.quota}</span>
+        </div>`).join('');
+      out(data);
+    }
+    async function createOrder() {
+      const r = await fetch('/api/orders', {
+        method: 'POST', headers: authHeaders(),
+        body: JSON.stringify({ ticketTypeId: Number(document.getElementById('ttId').value), quantity: Number(document.getElementById('qty').value) })
+      });
+      const d = await r.json().catch(() => ({ status: r.status }));
+      if (d.orderCode) document.getElementById('orderCode').value = d.orderCode;
+      out({ httpStatus: r.status, body: d });
+      loadCatalog();
+    }
+    async function simPay() {
+      const code = document.getElementById('orderCode').value.trim();
+      const r = await fetch('/sim/pay/' + encodeURIComponent(code), { method: 'POST', headers: authHeaders() });
+      out({ httpStatus: r.status, body: await r.json() });
+    }
+    async function loadMyTickets() {
+      const r = await fetch('/api/my/tickets', { headers: authHeaders() });
+      const d = await r.json().catch(() => ({ status: r.status }));
+      if (Array.isArray(d) && d[0]?.qrToken) document.getElementById('qrToken').value = d[0].qrToken;
+      out({ httpStatus: r.status, tickets: d });
+    }
+    async function checkin() {
+      const r = await fetch('/api/checkin', {
+        method: 'POST', headers: authHeaders(),
+        body: JSON.stringify({ qrToken: document.getElementById('qrToken').value.trim() })
+      });
+      out({ httpStatus: r.status, body: await r.json().catch(() => ({})) });
+    }
+    async function loadSales() {
+      const r = await fetch('/api/reports/sales', { headers: authHeaders() });
+      out({ httpStatus: r.status, body: await r.json().catch(() => ({})) });
+    }
+    loadCatalog();
+  </script>
+</body>
+</html>
