@@ -10,7 +10,6 @@ Seluruh screenshot bukti disimpan di dalam folder `evidence/05-ci-cd-gitops/`.
 | Field | Isi |
 |---|---|
 | **Scope** | Pipeline Continuous Integration (`.gitea/workflows/ci.yml`) pada repositori `student/capstone-app` yang dieksekusi oleh `capstone-local-runner` (Gitea Runner `v5.1.1`) hingga publikasi artefak container ke *Local OCI Registry* (`localhost:5001`). |
-| **Owner** | Dibuat oleh: Damar Kusuma (Kelompok A04) · Direview oleh: Anggota Tim A04 |
 | **Source / version** | Commit `e0a31efab8bc` (`student/capstone-app`), image `localhost:5001/student/capstone-app:e0a31efab8bc` (`registry:5000/student/capstone-app:e0a31efab8bc`), Gitea `28.2.0`, Gitea Runner `5.1.1`. |
 | **Timestamp** | 2026-11-17 11:08–11:19 WIB |
 | **Method** | Mendorong kode aplikasi melalui `automation/sync/push-to-gitea.ps1` ke Gitea lokal. Workflow `capstone-ci` otomatis menjalankan tahapan: `Checkout` -> `Tool versions` -> `Verify application` (`mvn -B verify` terhadap database `capstone_test`) -> `docker build` -> `Trivy scan` -> `docker push` -> `git commit & push` tag baru ke `student/capstone-gitops`. |
@@ -26,7 +25,6 @@ Seluruh screenshot bukti disimpan di dalam folder `evidence/05-ci-cd-gitops/`.
 | Field | Isi |
 |---|---|
 | **Scope** | Pemindaian kerentanan keamanan (*vulnerability scanning*) pada image `localhost:5001/student/capstone-app:e0a31efab8bc` menggunakan **Trivy `v0.76.0`** di dalam pipeline CI. |
-| **Owner** | Dibuat oleh: Damar Kusuma (Kelompok A04) · Direview oleh: Anggota Tim A04 |
 | **Source / version** | `aquasec/trivy:0.76.0`, base image `eclipse-temurin:21-jre`, Quarkus `3.40.1.2`. |
 | **Timestamp** | 2026-11-17 11:15 WIB |
 | **Method** | Menjalankan `trivy image --timeout 15m --scanners vuln --skip-version-check --severity HIGH,CRITICAL --exit-code 0` dengan volume persisten `trivy-cache:/root/.cache/` agar database CVE dan `javadb` tidak diunduh ulang pada setiap eksekusi. |
@@ -42,7 +40,6 @@ Seluruh screenshot bukti disimpan di dalam folder `evidence/05-ci-cd-gitops/`.
 | Field | Isi |
 |---|---|
 | **Scope** | Reconcile otomatis oleh **Argo CD** dari repositori `student/capstone-gitops` (`overlays/dev`) ke namespace `capstone` di cluster `k3d`, serta pengujian *self-healing* terhadap perubahan manual (*configuration drift*). |
-| **Owner** | Dibuat oleh: Damar Kusuma (Kelompok A04) · Direview oleh: Anggota Tim A04 |
 | **Source / version** | `student/capstone-gitops` revision **`5f259340732550bbb934ae3d48e352a0e745c7e2`** (`deploy: capstone-app e0a31efab8bc`), Argo CD `stable` manifest pada namespace `argocd`. |
 | **Timestamp** | 2026-11-17 11:20 WIB |
 | **Method** | (1) Memverifikasi commit otomatis CI pada `overlays/dev/kustomization.yaml` (`newTag: e0a31efab8bc`). (2) Mengecek status aplikasi Argo CD (`kubectl -n argocd get applications.argoproj.io -o wide`) dan image aktif pada Deployment. (3) Menguji *drift* dengan mengubah replika secara manual (`kubectl -n capstone scale deployment capstone-app --replicas=2`) lalu mengamati rekonsiliasi otomatis Argo CD setelah 6 detik. |
