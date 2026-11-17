@@ -8,7 +8,7 @@ PostgreSQL, k3d/k3s, Argo CD, Prometheus/Grafana, Trivy).
 | | |
 |---|---|
 | Case / track | Event Management — Ticketing Bela Negara Festival |
-| Anggota | _Nama 1 / NIM_ — _Nama 2 / NIM_ — _Nama 3 / NIM_ |
+| Anggota |  2310512042 - Nabiha Farha Fitriani Zulka / 2410512004 - Alvita Dita Azzahra / 2410512038 - Muhammad Saddam Mufti / 2410512069 - Damar Kusumawardhani |
 | Stack aplikasi | Quarkus (Java 21), PostgreSQL 17, Keycloak OIDC |
 | Tenancy | Single-tenant (Option B) — menunggu persetujuan dosen, lihat `decisions/` |
 
