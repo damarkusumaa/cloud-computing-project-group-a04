@@ -1,0 +1,175 @@
+﻿{
+    "dashboard":  {
+                      "refresh":  "5s",
+                      "timezone":  "browser",
+                      "panels":  [
+                                     {
+                                         "id":  1,
+                                         "fieldConfig":  {
+                                                             "defaults":  {
+                                                                              "unit":  "percent",
+                                                                              "decimals":  2
+                                                                          }
+                                                         },
+                                         "gridPos":  {
+                                                         "y":  0,
+                                                         "w":  6,
+                                                         "h":  6,
+                                                         "x":  0
+                                                     },
+                                         "targets":  [
+                                                         {
+                                                             "datasource":  {
+                                                                                "type":  "prometheus",
+                                                                                "uid":  "prometheus"
+                                                                            },
+                                                             "expr":  "100 * (1 - (sum(rate(http_server_requests_seconds_count{status=~\"5..\"}[5m])) or vector(0)) / clamp_min(sum(rate(http_server_requests_seconds_count[5m])), 0.001))",
+                                                             "refId":  "A"
+                                                         }
+                                                     ],
+                                         "type":  "stat",
+                                         "title":  "SLO Availability (Target \u003e= 99%)"
+                                     },
+                                     {
+                                         "id":  2,
+                                         "fieldConfig":  {
+                                                             "defaults":  {
+                                                                              "unit":  "s",
+                                                                              "decimals":  3
+                                                                          }
+                                                         },
+                                         "gridPos":  {
+                                                         "y":  0,
+                                                         "w":  6,
+                                                         "h":  6,
+                                                         "x":  6
+                                                     },
+                                         "targets":  [
+                                                         {
+                                                             "datasource":  {
+                                                                                "type":  "prometheus",
+                                                                                "uid":  "prometheus"
+                                                                            },
+                                                             "expr":  "max(http_server_requests_seconds_max{uri=~\"/api/.*\"})",
+                                                             "refId":  "A"
+                                                         }
+                                                     ],
+                                         "type":  "stat",
+                                         "title":  "SLI p95 Request Latency (Target \u003c= 2.0 s)"
+                                     },
+                                     {
+                                         "gridPos":  {
+                                                         "y":  0,
+                                                         "w":  6,
+                                                         "h":  6,
+                                                         "x":  12
+                                                     },
+                                         "title":  "Business Metrics: Orders (Created vs Sold Out)",
+                                         "id":  3,
+                                         "type":  "stat",
+                                         "targets":  [
+                                                         {
+                                                             "legendFormat":  "{{result}}",
+                                                             "datasource":  {
+                                                                                "type":  "prometheus",
+                                                                                "uid":  "prometheus"
+                                                                            },
+                                                             "expr":  "sum by (result) (ticketing_orders_total)",
+                                                             "refId":  "A"
+                                                         }
+                                                     ]
+                                     },
+                                     {
+                                         "gridPos":  {
+                                                         "y":  0,
+                                                         "w":  6,
+                                                         "h":  6,
+                                                         "x":  18
+                                                     },
+                                         "title":  "Idempotent Payment Callbacks \u0026 QR Check-in",
+                                         "id":  4,
+                                         "type":  "stat",
+                                         "targets":  [
+                                                         {
+                                                             "legendFormat":  "pay: {{result}}",
+                                                             "datasource":  {
+                                                                                "type":  "prometheus",
+                                                                                "uid":  "prometheus"
+                                                                            },
+                                                             "expr":  "sum by (result) (ticketing_payment_notifications_total)",
+                                                             "refId":  "A"
+                                                         },
+                                                         {
+                                                             "legendFormat":  "qr: {{result}}",
+                                                             "datasource":  {
+                                                                                "type":  "prometheus",
+                                                                                "uid":  "prometheus"
+                                                                            },
+                                                             "expr":  "sum by (result) (ticketing_checkin_total)",
+                                                             "refId":  "B"
+                                                         }
+                                                     ]
+                                     },
+                                     {
+                                         "gridPos":  {
+                                                         "y":  6,
+                                                         "w":  12,
+                                                         "h":  8,
+                                                         "x":  0
+                                                     },
+                                         "title":  "HTTP Request Rate by Endpoint \u0026 Status (req/s)",
+                                         "id":  5,
+                                         "type":  "timeseries",
+                                         "targets":  [
+                                                         {
+                                                             "legendFormat":  "{{uri}} [{{status}}]",
+                                                             "datasource":  {
+                                                                                "type":  "prometheus",
+                                                                                "uid":  "prometheus"
+                                                                            },
+                                                             "expr":  "sum by (uri, status) (rate(http_server_requests_seconds_count{uri!~\"/q/.*\"}[1m]))",
+                                                             "refId":  "A"
+                                                         }
+                                                     ]
+                                     },
+                                     {
+                                         "gridPos":  {
+                                                         "y":  6,
+                                                         "w":  12,
+                                                         "h":  8,
+                                                         "x":  12
+                                                     },
+                                         "title":  "Container JVM Memory Used vs Max (Bytes)",
+                                         "id":  6,
+                                         "type":  "timeseries",
+                                         "targets":  [
+                                                         {
+                                                             "legendFormat":  "Heap Used",
+                                                             "datasource":  {
+                                                                                "type":  "prometheus",
+                                                                                "uid":  "prometheus"
+                                                                            },
+                                                             "expr":  "sum(jvm_memory_used_bytes{area=\"heap\"})",
+                                                             "refId":  "A"
+                                                         },
+                                                         {
+                                                             "legendFormat":  "Heap Max",
+                                                             "datasource":  {
+                                                                                "type":  "prometheus",
+                                                                                "uid":  "prometheus"
+                                                                            },
+                                                             "expr":  "sum(jvm_memory_max_bytes{area=\"heap\"})",
+                                                             "refId":  "B"
+                                                         }
+                                                     ]
+                                     }
+                                 ],
+                      "uid":  "a04-ticketing-slo",
+                      "time":  {
+                                   "to":  "now",
+                                   "from":  "now-15m"
+                               },
+                      "title":  "Ticketing Bela Negara Festival — Service Owner \u0026 SLO (Kelompok A04)"
+                  },
+    "overwrite":  true
+}
