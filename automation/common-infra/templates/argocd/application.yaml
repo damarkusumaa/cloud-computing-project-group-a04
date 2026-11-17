@@ -1,4 +1,4 @@
-apiVersion: argoproj.io/v1alpha1
+﻿apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: capstone-app
@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: http://host.k3d.internal:3001/student/capstone-gitops.git
+    repoURL: http://capstone-gitea:3000/student/capstone-gitops.git
     targetRevision: main
     path: overlays/dev
   destination:
