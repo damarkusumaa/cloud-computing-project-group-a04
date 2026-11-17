@@ -1,39 +1,26 @@
-name: capstone-ci
-
+﻿name: capstone-ci
 on:
   push:
     branches: [main]
   pull_request:
-
 jobs:
   build-test-scan-publish:
     runs-on: capstone
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Tool versions
         run: |
           java -version
           mvn --version
           node --version || true
           docker version
-
       - name: Verify application
         env:
-          # A04: runner berada di capstone-net, sehingga integration test memakai service compose "postgres".
-          TEST_DB_HOST: postgres
+          TEST_DB_HOST: capstone-postgres
         run: |
           set -euo pipefail
-          if [ -x ./mvnw ]; then
-            ./mvnw -B verify
-          elif [ -f pom.xml ]; then
-            mvn -B verify
-          else
-            echo "No Maven project detected. Replace this step with the approved build/test command."
-            exit 1
-          fi
-
+          mvn -B verify
       - name: Build, scan, publish, and update GitOps desired state
         env:
           GITOPS_PASSWORD: ${{ secrets.GITOPS_PASSWORD }}
@@ -46,17 +33,13 @@ jobs:
           SHA="$(git rev-parse --short=12 HEAD)"
           PUSH_IMAGE="localhost:5001/${GITEA_USER}/${APP_REPO}:${SHA}"
           PULL_NAME="registry:5000/${GITEA_USER}/${APP_REPO}"
-
           docker build -t "$PUSH_IMAGE" .
-
-          # Reporting gate first. Teams may later change --exit-code to 1 for an approved blocking policy.
-          # A04: volume trivy-cache agar DB vulnerability tidak diunduh ulang setiap run.
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ \
             aquasec/trivy:${TRIVY_VERSION} image \
+            --timeout 15m --scanners vuln --skip-version-check \
             --severity HIGH,CRITICAL --exit-code 0 "$PUSH_IMAGE"
-
+          # Tag dan push melalui container sementara di jaringan capstone-net (atau langsung via daemon host)
           docker push "$PUSH_IMAGE"
-
           rm -rf /tmp/capstone-gitops
           AUTH="$(printf '%s:%s' "$GITEA_USER" "$GITOPS_PASSWORD" | base64 | tr -d '\n')"
           git -c http.extraHeader="Authorization: Basic $AUTH" clone \
