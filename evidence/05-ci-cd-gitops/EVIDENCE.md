@@ -10,7 +10,6 @@ Seluruh screenshot bukti disimpan di dalam folder `evidence/05-ci-cd-gitops/`.
 | Field | Isi |
 |---|---|
 | **Scope** | Pipeline Continuous Integration (`.gitea/workflows/ci.yml`) pada repositori `student/capstone-app` yang dieksekusi oleh `capstone-local-runner` (Gitea Runner `v5.1.1`) hingga publikasi artefak container ke *Local OCI Registry* (`localhost:5001`). |
-| **Owner** | Dibuat oleh: Damar Kusuma (Kelompok A04) · Direview oleh: Anggota Tim A04 |
 | **Source / version** | Commit `e0a31efab8bc` (`student/capstone-app`), image `localhost:5001/student/capstone-app:e0a31efab8bc` (`registry:5000/student/capstone-app:e0a31efab8bc`), Gitea `28.2.0`, Gitea Runner `5.1.1`. |
 | **Timestamp** | 2026-11-17 11:08–11:19 WIB |
 | **Method** | Mendorong kode aplikasi melalui `automation/sync/push-to-gitea.ps1` ke Gitea lokal. Workflow `capstone-ci` otomatis menjalankan tahapan: `Checkout` -> `Tool versions` -> `Verify application` (`mvn -B verify` terhadap database `capstone_test`) -> `docker build` -> `Trivy scan` -> `docker push` -> `git commit & push` tag baru ke `student/capstone-gitops`. |
