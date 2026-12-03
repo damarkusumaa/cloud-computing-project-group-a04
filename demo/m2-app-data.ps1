@@ -1,0 +1,2 @@
+﻿docker exec capstone-postgres psql -U capstone -d capstone -c "SELECT tt.name, tt.quota, tt.available, COUNT(DISTINCT o.id) AS paid_orders, COUNT(t.id) AS tickets_issued FROM ticket_type tt LEFT JOIN orders o ON o.ticket_type_id=tt.id AND o.status='PAID' LEFT JOIN ticket t ON t.order_id=o.id GROUP BY tt.id ORDER BY tt.id;"
+docker exec capstone-postgres psql -U capstone -d capstone -c "SELECT id, order_id, seq, status, used_by FROM ticket ORDER BY id LIMIT 5;"
