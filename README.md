@@ -1,4 +1,4 @@
-﻿# cloud-capstone-a04 â€” Ticketing Bela Negara Festival
+# cloud-capstone-a04 â€” Ticketing Bela Negara Festival
 
 Capstone **Modern Cloud Computing** â€” Kelompok A04.
 Sistem ticketing satu event (pemesanan â†’ pembayaran â†’ tiket QR â†’ check-in) yang di-deploy, dioperasikan,
@@ -84,6 +84,8 @@ Alur harian ada di [CONTRIBUTING.md](CONTRIBUTING.md).
 | **ADR — Decisions** | `evidence/10-decisions-adr/` | `.\demo\adr.ps1` | Tampilkan daftar 9 Architecture Decision Records (`ADR-001`–`ADR-009`) |
 
 ### Endpoint Browser untuk Demo
+- **Web UI Ticketing:** http://capstone.localhost:8088/
+- **Swagger UI (OpenAPI):** http://capstone.localhost:8088/q/swagger-ui/
 - **Keycloak (IAM/Roles):** http://127.0.0.1:8081 (`admin` / `admin`, realm `capstone`)
 - **Gitea (Repo & CI Actions):** http://127.0.0.1:3001/student/capstone-app (`student` / `student`)
 - **Prometheus (Targets):** http://127.0.0.1:9090/targets
