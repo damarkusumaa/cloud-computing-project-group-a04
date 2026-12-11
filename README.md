@@ -1,92 +1,110 @@
-# cloud-capstone-a04 â€” Ticketing Bela Negara Festival
+# cloud-capstone-group-a04 — Sistem Ticketing Bela Negara Festival (BELFEST)
 
-Capstone **Modern Cloud Computing** â€” Kelompok A04.
-Sistem ticketing satu event (pemesanan â†’ pembayaran â†’ tiket QR â†’ check-in) yang di-deploy, dioperasikan,
-diamankan, dan dipulihkan di atas **Common Capstone Infrastructure** (Gitea, Runner, Registry, Keycloak,
-PostgreSQL, k3d/k3s, Argo CD, Prometheus/Grafana, Trivy).
+Proyek Capstone **Cloud Computing** — **Kelompok A04**  
+Program Studi S1 Sistem Informasi, Fakultas Ilmu Komputer, Universitas Pembangunan Nasional "Veteran" Jakarta  
+**Dosen Pengampu:** I Wayan Widi Pradnyana, S.Kom., MTI.
 
-| | |
-|---|---|
-| Case / track | Event Management â€” Ticketing Bela Negara Festival |
-| Anggota |  2310512042 - Nabiha Farha Fitriani Zulka / 2410512004 - Alvita Dita Azzahra / 2410512038 - Muhammad Saddam Mufti / 2410512069 - Damar Kusumawardhani |
-| Stack aplikasi | Quarkus (Java 21), PostgreSQL 17, Keycloak OIDC |
-| Tenancy | Single-tenant (Option B) â€” menunggu persetujuan dosen, lihat `decisions/` |
+Sistem ticketing digital *end-to-end* untuk satu acara (**Bela Negara Festival**) yang mencakup katalog tiket, reservasi kuota atomik anti-*overselling*, verifikasi pembayaran *idempotent* (`SHA-512`), penerbitan tiket QR (`SHA-256`), validasi *check-in* sekali pakai, serta laporan penjualan—dijalankan, diamankan, dipantau, dan dipulihkan di atas **Common Capstone Infrastructure**.
 
-## Peran repositori
+| Informasi | Detail |
+| :--- | :--- |
+| **Case / Track** | Event Management — Ticketing Bela Negara Festival (BELFEST) |
+| **Anggota Kelompok A04** | Nabiha Farha Fitriani Z. (`2310512042`) · Alvita Dita Azzahra (`2410512004`) · Muhammad Saddam M. (`2410512038`) · Damar Kusumawardhani (`2410512069`) |
+| **Stack Aplikasi** | Quarkus `3.40.1.2` (Java 21, Modular Monolith), PostgreSQL `17` + Flyway, Keycloak `26.8.1` (OIDC) |
+| **Platform & DevSecOps** | Docker, k3d/k3s (`v1.35.5+k3s1`), Traefik, Gitea `28.2.0` + Runner `5.1.1`, Local OCI Registry, Trivy `0.76.0`, Argo CD, Prometheus `3.15.1`, Grafana `13.2.4` |
+| **Tenancy** | Single-Tenant (Option B) — terdokumentasi pada [`decisions/ADR-001-to-009.md`](decisions/ADR-001-to-009.md) |
+
+---
+
+## Ringkasan Capaian Terverifikasi (M0–M8)
+
+| Milestone | Fokus | Bukti Utama & Hasil Terukur | Folder Bukti |
+| :---: | :--- | :--- | :--- |
+| **M0–M1** | Problem, Arsitektur & ADR | Arsitektur *provider-neutral*, 4 Trust Boundaries (`TB-1`–`TB-4`), `ADR-001` s.d. `ADR-009` | [`evidence/01–02`](evidence/) |
+| **M2** | Application & Data | 4/4 JUnit lulus (20 thread → 1 `201`, 19 `409`; 5x callback *idempotent*; QR konkuren; RBAC); DB persisten (`21` paid orders, `23` tiket) | [`evidence/03-application-data`](evidence/03-application-data/) |
+| **M3** | Platform & Kubernetes | Klaster `k3d` 2 node, Pod `1/1 Running`, `/q/health/ready` `UP`, Swagger UI (`OAS 3.1`) aktif | [`evidence/04-platform-kubernetes`](evidence/04-platform-kubernetes/) |
+| **M4** | CI/CD & GitOps | Gitea Actions Run #4 Success (`3m32s`), tag *immutable* (`m04-swagger`, `e0a31efab8bc`), Argo CD `Synced & Healthy`, *drift self-heal* `< 6 detik` | [`evidence/05-ci-cd-gitops`](evidence/05-ci-cd-gitops/) |
+| **M5** | Observability & SLO | Prometheus `UP (1/1)`, 6 panel kustom Grafana, Availability `100%` (SLO `≥ 99%`), `p95 = 175,04 ms` (SLO `≤ 2s`) | [`evidence/07-observability-slo`](evidence/07-observability-slo/) |
+| **M6** | Security & IAM | Keycloak 5 users (4 role), `401/403/200` valid, fake webhook ditolak `403`, bind `127.0.0.1`, non-root `USER 1001`, Trivy `0.76.0` | [`evidence/06-security`](evidence/06-security/) |
+| **M7** | Reliability & Recovery | Pod recovery `33,05 detik` (`≤ 60s`), `pg_restore` 8 tabel `< 3 detik` (`Rp 800.000` cocok 100%), `RTO < 1 menit`, RPO `≤ 60 menit` | [`evidence/08-reliability-recovery`](evidence/08-reliability-recovery/) |
+| **M8** | Capacity, FinOps & Roadmap | Tuning Argo CD `0/0` (hemat `~400 MB`), rightsizing `512Mi → 384Mi`, model CloudStack 10 hari = **`Rp 30 / tiket`** (`0,06%`) | [`evidence/09-capacity-finops`](evidence/09-capacity-finops/) |
+
+---
+
+## Alur Repositori & GitOps
 
 ```mermaid
 flowchart LR
-  GH["GitHub: cloud-capstone-a04<br/>(sumber kebenaran, PR & review)"] -->|"automation/sync/push-to-gitea.ps1<br/>source/"| GA["Gitea: student/capstone-app<br/>(CI: verify, build, Trivy, push)"]
-  GH -->|"deployment/gitops/"| GG["Gitea: student/capstone-gitops"]
+  GH["GitHub Monorepo<br/>(sumber kebenaran & submission)"] -->|"automation/sync/push-to-gitea.ps1<br/>source/"| GA["Gitea: student/capstone-app<br/>(CI: verify, build, Trivy, push)"]
+  GH -->|"deployment/gitops/"| GG["Gitea: student/capstone-gitops<br/>(Kustomize desired state)"]
   GA -->|"CI commit newTag"| GG
-  GG -->|"poll & reconcile"| ARGO["Argo CD -> k3d"]
+  GG -->|"pull & self-heal"| ARGO["Argo CD -> k3d cluster"]
   GG -.->|"pull-from-gitea.ps1"| GH
 ```
 
-- **GitHub** dipakai untuk kolaborasi tim (branch, PR, review, issue) dan sebagai arsip submission.
-- **Gitea lokal** tetap menjadi jalur CI/CD resmi sesuai infra dosen. CI **tidak** pernah `kubectl apply`;
-  Argo CD yang me-reconcile cluster. Pemisahan repo app dan gitops tetap terjaga di Gitea.
-- Tidak ada GitHub Actions yang men-deploy ke cluster (semua service tetap localhost-only).
+- **GitHub** digunakan untuk kolaborasi tim, dokumentasi, arsip `evidence/`, dan final submission.
+- **Gitea lokal** menjalankan CI/CD resmi sesuai infrastruktur dosen. Pipeline CI **tidak** menjalankan `kubectl apply`; seluruh sinkronisasi klaster dikelola secara *pull-based* oleh **Argo CD**.
 
-## Struktur
+---
+
+## Struktur Repositori
 
 ```text
-â”œâ”€â”€ source/               -> di-split ke Gitea capstone-app (kode Quarkus, Dockerfile, .gitea/workflows/ci.yml)
-â”œâ”€â”€ deployment/gitops/    -> di-split ke Gitea capstone-gitops (Kustomize base + overlays/dev)
-â”œâ”€â”€ automation/
-â”‚   â”œâ”€â”€ common-infra/     paket infrastruktur dosen (salinan; perubahan dicatat di decisions/)
-â”‚   â””â”€â”€ sync/             skrip sinkronisasi GitHub <-> Gitea
-â”œâ”€â”€ architecture/         diagram, trust/failure boundary, quality scenario
-â”œâ”€â”€ decisions/            ADR
-â”œâ”€â”€ evidence/             bukti per milestone (jpg + EVIDENCE.md)
-â”œâ”€â”€ demo/                 demo script
-â”œâ”€â”€ individual-reflections/
-â””â”€â”€ docs/                 rencana capstone + dokumen referensi
+cloud-capstone-group-a04/
+├── final-report.pdf            # Laporan Akhir Kelompok A04
+├── README.md                   # Ringkasan proyek, endpoint, dan skrip demo
+├── CONTRIBUTING.md             # Alur kerja harian & aturan PR
+├── source/                     # Aplikasi Quarkus (Java 21), Dockerfile, & .gitea/workflows/ci.yml
+├── deployment/gitops/          # Manifest Kustomize (base/ dan overlays/dev/)
+├── automation/
+│   ├── common-infra/           # Paket infrastruktur dosen (Docker Compose & skrip setup)
+│   └── sync/                   # Skrip sinkronisasi GitHub <-> Gitea lokal
+├── architecture/               # Diagram arsitektur, data flow, workflow, & ERD
+├── decisions/                  # Architecture Decision Records (ADR-001 s.d. ADR-009)
+├── demo/                       # Skrip demo otomatis per milestone & DEMO_SCRIPT.md
+├── evidence/                   # Bukti terverifikasi (01 s.d. 11, standar 9 field)
+├── individual-reflections/     # Refleksi individu tiap anggota tim
+└── docs/                       # Dokumen referensi & rencana capstone
 ```
 
-## Quick start (laptop integrasi)
+---
 
-Gunakan **PowerShell 7** (`pwsh`).
+## Endpoint Layanan Lokal
 
-```powershell
-cd automation/common-infra
-Copy-Item infrastructure/.env.example infrastructure/.env
-./scripts/doctor.ps1
-./scripts/up-core.ps1
-./scripts/bootstrap-gitea.ps1
-./scripts/create-cluster.ps1
-./scripts/bootstrap-project.ps1      # membuat repo Gitea + Actions secret GITOPS_PASSWORD
-cd ../..
-pwsh automation/sync/push-to-gitea.ps1 -Init -PushOrigin   # SEKALI SAJA: isi Gitea dari monorepo
-```
+| Layanan | URL Lokal | Keterangan |
+| :--- | :--- | :--- |
+| **Web UI BELFEST** | `http://capstone.localhost:8088/` | Katalog, pemesanan, simulasi bayar, tiket QR, check-in |
+| **Swagger UI (OAS 3.1)** | `http://capstone.localhost:8088/q/swagger-ui/` | Dokumentasi & uji interaktif REST API |
+| **Health Check** | `http://capstone.localhost:8088/q/health/ready` | Status aplikasi & konektivitas JDBC PostgreSQL |
+| **Gitea (CI/GitOps)** | `http://127.0.0.1:3001/` | Repo `student/capstone-app`, `student/capstone-gitops`, & Gitea Actions |
+| **Keycloak (OIDC)** | `http://127.0.0.1:8081/` | Realm `capstone` (`usera`, `userb`, `panitia`, `operator`, `appadmin`) |
+| **Prometheus** | `http://127.0.0.1:9090/targets` | Scraping `/q/metrics` tiap 10 detik (`UP 1/1`) |
+| **Grafana Dashboard** | `http://127.0.0.1:3000/d/a04-ticketing-slo` | 6 panel *Service-Owner* (SLO Availability, Latency, Orders, Payment, QR, JVM) |
 
-Alur harian ada di [CONTRIBUTING.md](CONTRIBUTING.md).
+---
 
-## Aturan keamanan
+## Skrip Demo Cepat (Windows PowerShell)
 
-- Jangan commit `.env`, token Keycloak/Gitea, file `.runner`, `backups/`, atau Secret Kubernetes asli.
-- Secret runtime dibuat manual: `kubectl -n capstone create secret generic capstone-app-secret ...`
-- Redaksi password/token di semua screenshot evidence.
+Jalankan dari root folder repository (`D:\cloud-capstone-group-a04`):
 
-## Demo Scripts (M2 – M8 & ADR)
+| Perintah | Fungsi |
+| :--- | :--- |
+| `.\demo\prep.ps1` | Menyalakan layanan inti Docker Compose, klaster `k3d`, restart CoreDNS, dan cek status pod |
+| `.\demo\fill-grafana.ps1` | Menyalakan Prometheus/Grafana dan memastikan target scraping `UP` |
+| `.\demo\create-order.ps1` | Simulasi end-to-end order, bayar, dan penerbitan tiket lewat API |
+| `.\demo\m2-app-data.ps1` | Cek persistensi kuota, pesanan `PAID`, dan tiket pada PostgreSQL 17 |
+| `.\demo\m3-kubernetes.ps1` | Cek node `k3d`, Pod, Service, Ingress, ConfigMap, Secret, dan `/q/health/ready` |
+| `.\demo\m4-cicd-gitops.ps1` | Cek katalog tag *immutable* Local Registry, status Argo CD, dan image aktif |
+| `.\demo\m5-observability-slo.ps1` | Cek status target scraping Prometheus (`capstone-app` & `prometheus`) |
+| `.\demo\m6-security.ps1` | Audit file `.example` di Git dan pembatasan port `127.0.0.1` |
+| `.\demo\m7-reliability-recovery.ps1` | Verifikasi 8 tabel & agregat bisnis hasil `pg_restore` serta daftar file `.dump` |
+| `.\demo\m8-capacity-finops.ps1` | Cek `kubectl top nodes`, `kubectl top pods`, dan konfigurasi `requests/limits` |
 
-| Tahap / Milestone | Folder Evidence | Command Demo | Keterangan |
-|---|---|---|---|
-| **0. Persiapan** | — | `.\demo\prep.ps1` | Nyalakan core services + cluster `k3d` + CoreDNS (hemat RAM) |
-| **0. Isi Grafik** | `evidence/07-observability-slo/` | `.\demo\fill-grafana.ps1` | Nyalakan Prometheus/Grafana & kirim 60 request ringan |
-| **M2 — Application MVP** | `evidence/03-application-data/` | `.\demo\m2-app-data.ps1` | Cek tabel kuota, order `PAID`, dan status tiket QR di PostgreSQL |
-| **M3 — Platform Kubernetes** | `evidence/04-platform-kubernetes/` | `.\demo\m3-kubernetes.ps1` | Cek nodes, pods, service, ingress, ConfigMap, Secret, `/q/health/ready` |
-| **M4 — CI/CD & GitOps** | `evidence/05-ci-cd-gitops/` | `.\demo\m4-cicd-gitops.ps1` | Cek tag image SHA di Registry, Argo CD `Synced`, & running image |
-| **M5 — Observability & SLO** | `evidence/07-observability-slo/` | `.\demo\m5-observability-slo.ps1` | Cek status target Prometheus `UP` |
-| **M6 — Security** | `evidence/06-security/` | `.\demo\m6-security.ps1` | Cek hygiene secret di Git, `secret.example.yaml`, & port `127.0.0.1` |
-| **M7 — Reliability & Recovery** | `evidence/08-reliability-recovery/` | `.\demo\m7-reliability-recovery.ps1` | Cek file backup `.dump` & validasi data di `capstone_restore_validation` |
-| **M8 — Capacity & FinOps** | `evidence/09-capacity-finops/` | `.\demo\m8-capacity-finops.ps1` | Cek `kubectl top nodes`, resource pod, & Argo CD trimmed `0/0` |
-| **ADR — Decisions** | `evidence/10-decisions-adr/` | `.\demo\adr.ps1` | Tampilkan daftar 9 Architecture Decision Records (`ADR-001`–`ADR-009`) |
+Panduan demo 13 langkah lengkap tersedia pada [`demo/DEMO_SCRIPT.md`](demo/DEMO_SCRIPT.md).
 
-### Endpoint Browser untuk Demo
-- **Web UI Ticketing:** http://capstone.localhost:8088/
-- **Swagger UI (OpenAPI):** http://capstone.localhost:8088/q/swagger-ui/
-- **Keycloak (IAM/Roles):** http://127.0.0.1:8081 (`admin` / `admin`, realm `capstone`)
-- **Gitea (Repo & CI Actions):** http://127.0.0.1:3001/student/capstone-app (`student` / `student`)
-- **Prometheus (Targets):** http://127.0.0.1:9090/targets
-- **Grafana (Dashboard SLO):** http://127.0.0.1:3000/d/a04-ticketing-slo (`admin` / `admin`)
+---
+
+## Batasan Jujur & Aturan Keamanan
+
+- **Batasan Praktikum:** Berjalan pada satu host lokal (`7,8 GB RAM`) dengan `1` replika aplikasi (*belum High Availability penuh*), menggunakan *Payment Simulator* internal (kompatibel `SHA-512` Midtrans), check-in *online-only*, serta RPO berbasis `pg_dump` periodik (`≤ 60 menit`; target `≤ 5 menit` masuk roadmap WAL Archiving/PITR).
+- **Keamanan Repository:** Jangan pernah melakukan commit terhadap `.env`, token Keycloak/Gitea, `.runtime/`, `*.runner`, `backups/`, `*.dump`, atau Kubernetes Secret asli. Secret runtime dibuat manual di klaster melalui `kubectl -n capstone create secret generic capstone-app-secret ...`.
